@@ -55,5 +55,7 @@ tester
 src/*.h
 src/*.c
 !src/pi-protocol.c
+src/pi_messages.py
+__pycache__/
 
 .vscode/

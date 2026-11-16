@@ -47,12 +47,48 @@ make clean && make CONFIG=config.yaml
 
 Look at `tester.c`. Especially note how the `dummyWriter()` is passed to `piSerialWrite()`. For `TX`, this is the function that needs to be modified/replaced to actually get the bytes on the transmission line, byte-for-byte.
 
+### Python client
+
+`make` also generates `src/pi_messages.py` (one `NamedTuple` per message) next to the static `src/pi_protocol.py` (framing, parser, serial client). Copy both files into your project; the only runtime dependency is `pyserial` (and only for `PiSerial`).
+
+```python
+from pi_protocol import PiSerial
+from pi_messages import Imu, OffboardPose
+
+with PiSerial("/dev/ttyUSB0", 921600) as pi:
+    pi.send(Imu(time_us=1, roll=0.1))       # several messages: pi.send(a, b, c) -> one write()
+
+    for msg in pi.recv(timeout=0.01):       # blocks until >= 1 message or timeout
+        if type(msg) is OffboardPose:
+            print(msg.x, msg.y, msg.z)
+
+    pi.poll()                               # non-blocking variant of recv()
+    pose = pi.latest.get(OffboardPose)      # most recent one, like piMsgOffboardPoseRx
+    pi.on(OffboardPose, callback)           # or get called from inside recv()/poll()
+```
+
+For other transports (UDP, sockets, log files), use `encode(msg) -> bytes` and `PiParser().feed(data) -> [msgs]` directly.
+
+The client is tuned for latency rather than elegance:
+* each message is decoded as soon as its last byte arrives;
+* the per-byte work is done by C-level `bytes.split`/`bytes.replace`, with a table-driven CRC;
+* the raw file descriptor is used on POSIX;
+* the USB-serial low-latency mode is enabled (FTDI: 16 ms -> 1 ms).
+
+Encoding takes about 1 µs per message and decoding about 1–2 µs (CPython 3.12, x86). The wire time of a 30-byte frame at 921600 baud is about 330 µs.
+
 ### Tests
 
 You need `gcc` installed, then do
 
 ```bash
 make clean && make CONFIG=config.yaml tester && ./tester
+```
+
+Python client, including a cross-check against the C encoder and parser:
+
+```bash
+make test-python
 ```
 
 ## History
@@ -71,7 +107,7 @@ make clean && make CONFIG=config.yaml tester && ./tester
 .
 ├── msgs/          # Message definitions
 ├── python/        # generation utility
-├── src/           # static source files (only protocol implementation)
+├── src/           # static source files (C and python protocol implementation)
 ├── templates/     # source files to be generated
 ├── tests/
 ├── config.yaml    # configurations of which messages should be generated

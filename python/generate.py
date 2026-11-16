@@ -25,6 +25,7 @@ except ImportError:
 from jinja2 import Environment, FileSystemLoader
 import os
 import re
+import keyword
 import semver
 from argparse import ArgumentParser, ArgumentError
 
@@ -60,6 +61,20 @@ DATATYPE_LENGTHS = {
     'double': 8,
 }
 
+# python struct format characters (always with '<': little endian, no padding)
+DATATYPE_STRUCT = {
+    'uint8_t': 'B',
+    'uint16_t': 'H',
+    'uint32_t': 'I',
+    'uint64_t': 'Q',
+    'int8_t': 'b',
+    'int16_t': 'h',
+    'int32_t': 'i',
+    'int64_t': 'q',
+    'float': 'f',
+    'double': 'd',
+}
+
 LICENSE = """
 /*
  * Permission is hereby granted, free of charge, to any person obtaining a copy of
@@ -83,6 +98,12 @@ LICENSE = """
  */
 """
 
+# same license as python comment block
+LICENSE_PY = "\n".join(
+    ("# " + line.lstrip(" *")).rstrip()
+    for line in LICENSE.strip().splitlines()[1:-1]
+)
+
 if __name__ == "__main__":
     # parse arguemnts 
     parser = ArgumentParser()
@@ -90,6 +111,7 @@ if __name__ == "__main__":
     parser.add_argument("--protocol-h-only", required=False, action="store_true", default=False)
     parser.add_argument("--messages-h-only", required=False, action="store_true", default=False)
     parser.add_argument("--messages-c-only", required=False, action="store_true", default=False)
+    parser.add_argument("--python-only", required=False, action="store_true", default=False)
     parser.add_argument("--output-dir", required=False, help="Store generated headers here and not next to this script.")
 
     args = parser.parse_args()
@@ -97,8 +119,9 @@ if __name__ == "__main__":
 
     outputPath = args.output_dir if args.output_dir is not None else BASE_DIR
 
-    if (args.protocol_h_only+args.messages_h_only+args.messages_c_only) > 1:
-        raise ArgumentError("Use none or one of --protocol-h-only or --messages-h-only or --messages-c-only, but not more")
+    if (args.protocol_h_only+args.messages_h_only+args.messages_c_only+args.python_only) > 1:
+        raise ArgumentError("Use none or one of --protocol-h-only or --messages-h-only or --messages-c-only or --python-only, but not more")
+    generate_all = not (args.protocol_h_only or args.messages_h_only or args.messages_c_only or args.python_only)
 
     # for checking duplicate ids
     id_list = [] 
@@ -150,8 +173,12 @@ if __name__ == "__main__":
 
         # calculate payload length in bytes
         msgDefinition['payloadLen'] = 0
+        msgDefinition['structFmt'] = ''
+        msgDefinition['pyTypes'] = {}
         for field, dtype in msgDefinition['fields'].items():
             msgDefinition['payloadLen'] += DATATYPE_LENGTHS[dtype]
+            msgDefinition['structFmt'] += DATATYPE_STRUCT[dtype]
+            msgDefinition['pyTypes'][field] = 'float' if dtype in ('float', 'double') else 'int'
 
         if msgDefinition['payloadLen'] > PI_MSG_MAX_PAYLOAD_LEN:
             raise ValueError(f"Sum of payload bytes of message definition {os.path.join(MSGS_DIR,msgNAME)}.y(a)ml exceed PI_MSG_MAX_PAYLOAD_LEN ({PI_MSG_MAX_PAYLOAD_LEN:#x})")
@@ -166,6 +193,7 @@ if __name__ == "__main__":
     data['config'] = config
     data['msgs'] = msgs
     data['license'] = LICENSE
+    data['license_py'] = LICENSE_PY
     print(f"Data structure read: {data}")
 
     # Setup jinja2
@@ -180,21 +208,32 @@ if __name__ == "__main__":
     protocol_h_template = env.get_template('pi-protocol.h.j2')
     messages_h_template = env.get_template('pi-messages.h.j2')
     messages_c_template = env.get_template('pi-messages.c.j2')
+    messages_py_template = env.get_template('pi_messages.py.j2')
 
-    if not args.messages_h_only and not args.messages_c_only:
+    if generate_all or args.protocol_h_only:
         filename = os.path.join(outputPath, "pi-protocol.h")
         with open(filename, 'w') as protocol_header:
             print("Writing out protocol header...")
             protocol_header.write(protocol_h_template.render(data))
 
-    if not args.protocol_h_only and not args.messages_c_only:
+    if generate_all or args.messages_h_only:
         filename = os.path.join(outputPath, "pi-messages.h")
         with open(filename, 'w') as messages_header:
             print("Writing out messages header...")
             messages_header.write(messages_h_template.render(data))
 
-    if not args.messages_h_only and not args.protocol_h_only:
+    if generate_all or args.messages_c_only:
         filename = os.path.join(outputPath, "pi-messages.c")
         with open(filename, 'w') as messages_source:
             print("Writing out messages source...")
             messages_source.write(messages_c_template.render(data))
+
+    if generate_all or args.python_only:
+        for msg in msgs:
+            for field in msg['fields']:
+                if keyword.iskeyword(field) or field.startswith('_') or field in ('ID', 'NAME', 'MODE', 'PAYLOAD_LEN'):
+                    raise ValueError(f"Field name '{field}' of message {msg['nameSNAKE_CAPS']} cannot be used in python")
+        filename = os.path.join(outputPath, "pi_messages.py")
+        with open(filename, 'w') as messages_py:
+            print("Writing out python messages...")
+            messages_py.write(messages_py_template.render(data))
