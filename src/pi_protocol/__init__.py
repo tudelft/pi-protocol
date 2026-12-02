@@ -20,10 +20,11 @@
 
 """pi-protocol python client. Wire-compatible with pi-protocol.c.
 
-Pairs with the generated ``pi_messages.py`` (``make`` puts both into ``src/``)::
+Pairs with the generated ``pi_protocol.messages`` (``make`` writes it to
+``src/pi_protocol/messages.py``)::
 
     from pi_protocol import PiSerial
-    from pi_messages import Imu, OffboardPose
+    from pi_protocol.messages import Imu, OffboardPose
 
     with PiSerial("/dev/ttyUSB0", 921600) as pi:
         pi.send(Imu(time_us=1, roll=0.1))
@@ -118,10 +119,7 @@ def _unescape_prefix(seg):
 
 
 def _default_messages():
-    if __package__:
-        from .pi_messages import MESSAGES
-    else:
-        from pi_messages import MESSAGES
+    from .messages import MESSAGES
     return MESSAGES
 
 

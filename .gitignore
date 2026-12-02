@@ -55,7 +55,12 @@ tester
 src/*.h
 src/*.c
 !src/pi-protocol.c
-src/pi_messages.py
+src/pi_protocol/messages.py
 __pycache__/
 
 .vscode/
+
+# python packaging
+dist/
+build/
+*.egg-info/

@@ -32,7 +32,7 @@ This is simple and very robust to parse, but causes worst case overhead of `100%
 Tested on Ubuntu 22.04. Install `make`, `python3`, `pip` and then the required python modules for generation
 ```bash
 sudo apt install make python3 python3-pip
-pip install -r python/requirements.txt
+pip install -r python/requirements.txt   # only needed to run the generator
 ```
 
 ### Generation of C files
@@ -49,11 +49,11 @@ Look at `tester.c`. Especially note how the `dummyWriter()` is passed to `piSeri
 
 ### Python client
 
-`make` also generates `src/pi_messages.py` (one `NamedTuple` per message) next to the static `src/pi_protocol.py` (framing, parser, serial client). Copy both files into your project; the only runtime dependency is `pyserial` (and only for `PiSerial`).
+The client is published on PyPI as `pi-protocol` (`pip install pi-protocol`). It ships the framing, parser and serial client plus the messages of the default `config.yaml`; the only runtime dependency is `pyserial`. For your own message set, run `make CONFIG=your.yaml` and install from the checkout (`pip install .`), or copy `src/pi_protocol/` into your project. `make` writes the generated messages to `src/pi_protocol/messages.py` (one `NamedTuple` per message).
 
 ```python
 from pi_protocol import PiSerial
-from pi_messages import Imu, OffboardPose
+from pi_protocol.messages import Imu, OffboardPose
 
 with PiSerial("/dev/ttyUSB0", 921600) as pi:
     pi.send(Imu(time_us=1, roll=0.1))       # several messages: pi.send(a, b, c) -> one write()
@@ -90,6 +90,17 @@ Python client, including a cross-check against the C encoder and parser:
 ```bash
 make test-python
 ```
+
+### Releasing to PyPI
+
+Releases are published by `.github/workflows/publish.yml` using PyPI trusted publishing (no API token). To release:
+
+1. Bump `version` in `pyproject.toml` and commit.
+2. `git tag v0.1.1 && git push --tags` (the tag must equal `v<version>`, otherwise the workflow fails).
+
+One-time setup on PyPI (Account → Publishing → add a pending publisher): project `pi-protocol`, owner `tudelft`, repository `pi-protocol`, workflow `publish.yml`, environment `pypi`. Create the matching `pypi` environment in the GitHub repo settings.
+
+Local build (sdist + wheel in `dist/`): `make dist PYTHON="uv run --group gen python"`.
 
 ## History
 
@@ -134,4 +145,3 @@ Copyright © 2024, Till Blaha
 
 
 ## Citation
-

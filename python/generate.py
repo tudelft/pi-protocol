@@ -233,7 +233,7 @@ if __name__ == "__main__":
             for field in msg['fields']:
                 if keyword.iskeyword(field) or field.startswith('_') or field in ('ID', 'NAME', 'MODE', 'PAYLOAD_LEN'):
                     raise ValueError(f"Field name '{field}' of message {msg['nameSNAKE_CAPS']} cannot be used in python")
-        filename = os.path.join(outputPath, "pi_messages.py")
+        filename = os.path.join(outputPath, "messages.py")
         with open(filename, 'w') as messages_py:
             print("Writing out python messages...")
             messages_py.write(messages_py_template.render(data))

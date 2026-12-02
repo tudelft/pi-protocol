@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pi-protocol"
+version = "0.1.0"  # package version; the wire protocol version lives in config.yaml
+description = "Python client for pi-protocol, a minimalist framed message protocol for talking to MCUs over serial"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Till Blaha" }]
+keywords = ["serial", "protocol", "embedded", "mcu", "betaflight", "uart"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+]
+dependencies = ["pyserial>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/tudelft/pi-protocol"
+Issues = "https://github.com/tudelft/pi-protocol/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["pi_protocol*"]
+
+[dependency-groups]
+# needed to run the generator (python/generate.py), not by the published package
+gen = ["Jinja2>=3.1.6", "PyYAML>=6.0.3", "semver>=3.1.2"]

@@ -14,7 +14,7 @@
 #
 # If not, see <https://www.gnu.org/licenses/>.
 
-"""Tests for src/pi_protocol.py + generated src/pi_messages.py.
+"""Tests for src/pi_protocol/ + generated src/pi_protocol/messages.py.
 
 Run with `make test-python` (generates sources first).
 """
@@ -31,7 +31,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from pi_protocol import PiParser, PiSerial, crc8, encode  # noqa: E402
-from pi_messages import MESSAGES, Imu  # noqa: E402
+from pi_protocol.messages import MESSAGES, Imu  # noqa: E402
 
 rng = random.Random(1234)
 

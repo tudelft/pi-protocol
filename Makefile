@@ -21,8 +21,9 @@ CONFIG ?= config.yaml
 PYTHON = /usr/bin/env python3 # TODO: is this portable?
 
 
+.PHONY: generate test-python dist clean
 .DEFAULT_GOAL = generate
-generate : src/pi-protocol.h src/pi-messages.h src/pi-messages.c src/pi_messages.py
+generate : src/pi-protocol.h src/pi-messages.h src/pi-messages.c src/pi_protocol/messages.py
 
 src/pi-protocol.h : templates/pi-protocol.h.j2 python/generate.py config.yaml msgs/*.yaml
 	$(PYTHON) python/generate.py $(CONFIG) --protocol-h-only --output-dir src/
@@ -33,8 +34,8 @@ src/pi-messages.h : templates/pi-messages.h.j2 python/generate.py config.yaml ms
 src/pi-messages.c : templates/pi-messages.c.j2 python/generate.py config.yaml msgs/*.yaml
 	$(PYTHON) python/generate.py $(CONFIG) --messages-c-only --output-dir src/
 
-src/pi_messages.py : templates/pi_messages.py.j2 python/generate.py config.yaml msgs/*.yaml
-	$(PYTHON) python/generate.py $(CONFIG) --python-only --output-dir src/
+src/pi_protocol/messages.py : templates/pi_messages.py.j2 python/generate.py config.yaml msgs/*.yaml
+	$(PYTHON) python/generate.py $(CONFIG) --python-only --output-dir src/pi_protocol/
 
 # for test-cases
 CC = gcc
@@ -50,11 +51,16 @@ tester: tests/tester.c src/pi-protocol.h src/pi-messages.h src/pi-messages.c src
 test-python: generate
 	$(PYTHON) tests/test_python.py
 
+# build the python package for PyPI (sdist + wheel in dist/), same as the release workflow
+dist: generate
+	uv build
+
 clean : 
 	$(RM) tester
 	$(RM) src/pi-messages.c
 	$(RM) src/pi-messages.h
 	$(RM) src/pi-protocol.h
-	$(RM) src/pi_messages.py
+	$(RM) src/pi_protocol/messages.py
+	$(RM) -r dist build src/*.egg-info
 	$(RM) *.h
 	$(RM) *.c
