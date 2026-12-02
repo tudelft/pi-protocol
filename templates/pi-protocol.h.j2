@@ -48,6 +48,9 @@ extern "C" {
 #define PI_MSG_ID_BYTES 1
 #define PI_MSG_PAYLOAD_LEN_BYTES 1
 #define PI_MAX_PACKET_LEN (PI_MSG_MAX_PAYLOAD_LEN + PI_MSG_ID_BYTES)
+// worst case on the wire: STX + every byte of id, payload and checksum escaped
+// minimum size of the buffer passed to piAccumulateMsg()
+#define PI_MAX_FRAME_LEN (1 + 2 * (PI_MAX_PACKET_LEN + 1))
 
 // --- crc ---
 // this crc8 is guaranteed to catch all double-bit flips up to payload length of 247bits

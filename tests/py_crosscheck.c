@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
 
     if (!strcmp(argv[1], "encode")) {
         uint8_t msg[2 + PI_MSG_MAX_PAYLOAD_LEN];
-        uint8_t buf[1 + 2 * (PI_MAX_PACKET_LEN + 1)];
+        uint8_t buf[PI_MAX_FRAME_LEN];
         while ((c = getchar()) != EOF) {
             msg[0] = (uint8_t)c;
             msg[1] = (uint8_t)getchar();

@@ -49,7 +49,7 @@ uint8_t crc8_calc_pi(uint8_t crc, unsigned char a, uint8_t poly)
 // --- sender --- //
 #if (PI_MODE & PI_TX)
 void piSendMsg(void * msg_raw, void (*serialWriter)(uint8_t byte)) {
-    uint8_t buf[2*PI_MAX_PACKET_LEN]; // wasting some stack
+    uint8_t buf[PI_MAX_FRAME_LEN]; // wasting some stack
     unsigned int num_bytes = piAccumulateMsg( msg_raw, buf );
 
     for (unsigned int i = 0; i < num_bytes; i++) {
@@ -68,7 +68,7 @@ unsigned int piAccumulateMsg(void * msg_raw, uint8_t * buf) {
     // this is not that nice, because it assume that id and len are 1 byte
     bool id_sent = false;
     uint8_t id = *(msg++);
-    uint8_t len = *(msg++) + 1 + 1; // one extra for id, one for checksum
+    unsigned int len = *(msg++) + 1u + 1u; // one extra for id, one for checksum. not uint8_t: payloads of 254/255 would wrap
     uint8_t checksum = crc8_calc_pi(0, id, PI_CRC8_POLYNOMIAL);
 
     while (len-- > 0) {
