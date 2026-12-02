@@ -109,7 +109,7 @@ typedef struct pi_parse_states_s {
     uint8_t msgId;
     uint8_t curMsgId;
     uint8_t piMsgLen;
-    uint8_t byteCount;
+    uint16_t byteCount; // not uint8_t: must count past a 255-byte payload without wrapping
     bool piEscHit;
     pi_parse_state_t piState;
     pi_parse_msg_result_t msgParseResult;
