@@ -14,7 +14,7 @@
 #
 # If not, see <https://www.gnu.org/licenses/>.
 
-protocol_version: 2.0.0
+protocol_version: 3.0.0
 global_mode: RXTX
 include_messages:
   IMU: { id: 1, mode: RXTX }

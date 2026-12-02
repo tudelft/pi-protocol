@@ -107,6 +107,7 @@ Local build (sdist + wheel in `dist/`): `make dist PYTHON="uv run --group gen py
 ## History
 
 * 2024-08-27 -- Version 2.0.0 -- Initial release
+* 2026-12-02 -- Version 3.0.0 -- HIL_IN/HIL_OUT extended with 8 rpms/setpoints and 8 servos (wire-incompatible with 2.x)
 
 
 ## Authors
