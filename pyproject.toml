@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pi-protocol"
-version = "0.1.0"  # package version; the wire protocol version lives in config.yaml
+version = "2.0.0"  # major must equal the major of protocol_version in config.yaml (checked on release)
 description = "Python client for pi-protocol, a minimalist framed message protocol for talking to MCUs over serial"
 readme = "README.md"
 requires-python = ">=3.10"

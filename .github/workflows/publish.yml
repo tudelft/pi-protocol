@@ -19,6 +19,15 @@ jobs:
             exit 1
           fi
 
+      - name: Check package major version matches wire protocol major version
+        run: |
+          version=$(uv run --no-project python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          protocol=$(sed -nE 's/^protocol_version:[[:space:]]*([0-9.]+).*/\1/p' config.yaml)
+          if [ -z "$protocol" ] || [ "${version%%.*}" != "${protocol%%.*}" ]; then
+            echo "pyproject version $version must have the same major version as protocol_version '$protocol' in config.yaml" >&2
+            exit 1
+          fi
+
       - name: Generate messages.py
         run: make generate PYTHON="uv run --group gen python"
 

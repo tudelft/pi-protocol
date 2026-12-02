@@ -95,8 +95,10 @@ make test-python
 
 Releases are published by `.github/workflows/publish.yml` using PyPI trusted publishing (no API token). To release:
 
-1. Bump `version` in `pyproject.toml` and commit.
-2. `git tag v0.1.1 && git push --tags` (the tag must equal `v<version>`, otherwise the workflow fails).
+1. Bump `version` in `pyproject.toml` and commit. The major version follows the wire protocol (`protocol_version` in `config.yaml`), so the package 2.x talks to firmware built with protocol 2.x. Minor and patch belong to the package: new messages or API features bump minor, fixes bump patch.
+2. `git tag v2.0.1 && git push --tags` (the tag must equal `v<version>`, otherwise the workflow fails).
+
+The workflow refuses to publish if the tag and the version differ, or if the major version differs from the protocol's.
 
 One-time setup on PyPI (Account → Publishing → add a pending publisher): project `pi-protocol`, owner `tudelft`, repository `pi-protocol`, workflow `publish.yml`, environment `pypi`. Create the matching `pypi` environment in the GitHub repo settings.
 
